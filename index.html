@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Model ASCII Viewer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        @font-face {
+            font-family: 'PXMono';
+            src: url('./fonts/PXMono.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:wght@400&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #DCEAA4;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.light-mode {
+            background: #eeeeee;
+            color: #201554;
+        }
+        
+        .container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                flex-direction: row;
+            }
+        }
+        
+        .main-content {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            padding-top: 120px;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                padding-top: 0;
+            }
+        }
+        
+        .viewer-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+            flex-direction: column;
+        }
+
+        @media (min-width: 768px) {
+            .viewer-container {
+                flex-direction: row;
+            }
+        }
+        
+        .ascii-display {
+            flex: 1;
+            background: #000;
+            padding: 10px;
+            overflow: auto;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            min-height: 50vh;
+        }
+
+        @media (min-width: 768px) {
+            .ascii-display {
+                min-height: auto;
+            }
+        }
+
+        body.light-mode .ascii-display {
+            background: #eeeeee;
+        }
+        
+        .click-zoom-text {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #DCEAA4;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            letter-spacing: 2px;
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: 5;
+            transition: color 0.3s ease;
+        }
+
+        body.light-mode .click-zoom-text {
+            color: #201554;
+        }
+        
+        .right-panel {
+            flex: 1;
+            background: #000;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            padding: 40px 20px 20px 20px;
+            transition: background-color 0.3s ease;
+        }
+
+        @media (min-width: 768px) {
+            .right-panel {
+                padding: 160px 20px 20px 20px;
+            }
+        }
+
+        body.light-mode .right-panel {
+            background: #eeeeee;
+        }
+        
+        .name-display {
+            font-family: 'PXMono', 'Courier New', monospace;
+            color: #DCEAA4;
+            text-align: left;
+            line-height: 1.4;
+            max-width: 100%;
+            transition: color 0.3s ease;
+        }
+
+        @media (min-width: 768px) {
+            .name-display {
+                max-width: 60%;
+            }
+        }
+
+        body.light-mode .name-display {
+            color: #201554;
+        }
+        
+        .name-display h1 {
+            font-size: 48px;
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+            font-weight: normal;
+        }
+
+        @media (max-width: 767px) {
+            .name-display h1 {
+                font-size: 32px;
+                letter-spacing: 1px;
+            }
+        }
+        
+        .name-display p {
+            font-size: 18px;
+            margin: 0;
+            letter-spacing: 1px;
+            font-family: 'Newsreader', serif;
+        }
+
+        @media (max-width: 767px) {
+            .name-display p {
+                font-size: 16px;
+            }
+        }
+        
+        .controls {
+            width: 20%;
+            background: #000;
+            padding: 20px 40px 20px 20px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .slider-container {
+            margin: 20px 0;
+        }
+        
+        .slider {
+            width: 100%;
+            margin: 5px 0;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #333;
+            outline: none;
+            border-radius: 3px;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #DCEAA4;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #DCEAA4;
+            cursor: pointer;
+            border-radius: 50%;
+            border: none;
+        }
+        
+        label {
+            color: #DCEAA4;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .ascii-output {
+            background: #000;
+            border: none;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1;
+            white-space: pre;
+            overflow: auto;
+            height: 100%;
+            color: #DCEAA4;
+            position: relative;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.light-mode .ascii-output {
+            background: #eeeeee;
+            color: #201554;
+        }
+        
+        .flying-char {
+            position: absolute;
+            color: #DCEAA4;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 1;
+            pointer-events: none;
+            z-index: 10;
+            transition: color 0.3s ease;
+        }
+
+        body.light-mode .flying-char {
+            color: #201554;
+        }
+        
+        .loading {
+            color: #ff0;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .error {
+            color: #f00;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        button {
+            background: #333;
+            border: 1px solid #555;
+            color: #DCEAA4;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 2px;
+            font-size: 12px;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #444;
+        }
+        
+        select {
+            background: #222;
+            border: 1px solid #555;
+            color: #DCEAA4;
+            padding: 5px;
+            border-radius: 4px;
+            width: 100%;
+            font-size: 12px;
+        }
+
+        .style-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #DCEAA4;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            pointer-events: none;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 767px) {
+            .theme-toggle {
+                position: fixed;
+                top: 80px;
+                right: 20px;
+            }
+        }
+
+        .navigation {
+            position: absolute;
+            top: 30px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 767px) {
+            .navigation {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                right: 20px;
+                justify-content: center;
+                gap: 20px;
+                background: rgba(238, 238, 238, 0.95);
+                padding: 15px;
+                border-radius: 8px;
+            }
+
+            body:not(.light-mode) .navigation {
+                background: rgba(0, 0, 0, 0.95);
+            }
+        }
+
+        .nav-link {
+            font-family: 'Newsreader', serif;
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: #201554;
+            text-decoration: none;
+            transition: color 0.3s ease, opacity 0.3s ease;
+        }
+
+        .nav-link:hover {
+            opacity: 0.7;
+        }
+
+        .nav-link:visited {
+    color: #201554;
+}
+
+        body:not(.light-mode) .nav-link {
+            color: #DCEAA4;
+        }
+
+        .theme-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #333;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        body.light-mode .theme-switch {
+            background: #ccc;
+        }
+
+        .theme-switch::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: #DCEAA4;
+            border-radius: 50%;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+
+        body.light-mode .theme-switch::before {
+            background: #201554;
+            transform: translateX(30px);
+        }
+
+        .theme-label {
+            color: #DCEAA4;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            letter-spacing: 1px;
+            transition: color 0.3s ease;
+        }
+
+        body.light-mode .theme-label {
+            color: #201554;
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <div class="navigation">
+            <a href="https://www.grishmarao.com" class="nav-link">Home</a>
+            <a href="https://www.grishmarao.com/work" class="nav-link">Work</a>
+            <a href="https://www.grishmarao.com/ai" class="nav-link">AI</a>
+            <a href="https://www.grishmarao.com/art" class="nav-link">Art</a>
+            <a href="https://www.grishmarao.com/about" class="nav-link">About</a>
+        </div>
+        <div class="theme-toggle">
+            <span class="theme-label">DARK</span>
+            <div class="theme-switch" onclick="toggleTheme()"></div>
+            <span class="theme-label">LIGHT</span>
+        </div>
+        <div class="main-content">
+            <div class="viewer-container">
+                <div class="ascii-display">
+                    <div id="asciiOutput" class="ascii-output">
+                        Loading g_head.glb model...
+                    </div>
+                    <div class="click-zoom-text">CLICK AND ZOOM</div>
+                </div>
+                <div class="right-panel">
+                    <div class="name-display">
+                        <h1>hi, I'm grishma rao.</h1>
+                        <p>I’m an interaction designer focused on emerging technology and emotional interfaces. With 16 years of experience and almost a decade working with generative and conversational AI, I explore new paradigms of human-computer interaction and telepresence.
+
+<br /><br />My approach combines a strategic outlook with expertise in versatile prototyping methods: I love exploring big philosophical questions, distilling them into tangible experiments, and finding memorable ways to communicate them through experiential storytelling. <br /><br />In my current role as Senior Interaction Design Lead at <a href='www.ideo.com'>IDEO</a>, I lead interdisciplinary design teams and mentor designers, shaping visionary futures through hands-on prototyping and human-centered research.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, model;
+        let isAutoRotating = true;
+        let rotationSpeed = 0.001;
+        let modelScale = 2.4;
+        let renderResolution = 4;
+        
+        // Mouse controls
+        let isMouseDown = false;
+        let mouseX = 0, mouseY = 0;
+        let cameraDistance = 3;
+        let cameraTheta = 0;
+        let cameraPhi = Math.PI / 2.5; // Adjusted to look slightly down at the model
+        
+        // ASCII character sets
+        const ASCII_PRESETS = {
+            classic: " .:-=+*#%@",
+            dense: " ░▒▓█",
+            blocks: " ▁▂▃▄▅▆▇█",
+            dots: " ⋅∘○●",
+            simple: " .oO@",
+            gradient: " ▚▞█"
+        };
+        
+        let currentASCIIChars = ASCII_PRESETS.dots;
+        
+        // ASCII style cycling
+        const asciiStyleNames = Object.keys(ASCII_PRESETS);
+        let currentStyleIndex = 3; // Start with dots (index 3)
+        
+        function cycleASCIIStyle() {
+            currentStyleIndex = (currentStyleIndex + 1) % asciiStyleNames.length;
+            const styleName = asciiStyleNames[currentStyleIndex];
+            currentASCIIChars = ASCII_PRESETS[styleName];
+            
+            updateASCII();
+        }
+        
+        function updateCameraPosition() {
+            const x = cameraDistance * Math.sin(cameraPhi) * Math.cos(cameraTheta);
+            const y = cameraDistance * Math.cos(cameraPhi);
+            const z = cameraDistance * Math.sin(cameraPhi) * Math.sin(cameraTheta);
+            
+            camera.position.set(x, y, z);
+            //camera.lookAt(-1.2, 1.0, -1.1); // Look at the model's offset position
+            camera.lookAt(0, 0, 0); 
+        }
+        
+        function setupMouseControls() {
+            const asciiDisplay = document.querySelector('.ascii-display');
+            
+            asciiDisplay.addEventListener('mousedown', onMouseDown);
+            asciiDisplay.addEventListener('mousemove', onMouseMove);
+            asciiDisplay.addEventListener('mouseup', onMouseUp);
+            asciiDisplay.addEventListener('wheel', onMouseWheel);
+            asciiDisplay.addEventListener('click', onMouseClick);
+        }
+        
+        function onMouseDown(event) {
+            isMouseDown = true;
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+        }
+        
+        function onMouseMove(event) {
+            if (!isMouseDown) return;
+            
+            const deltaX = event.clientX - mouseX;
+            const deltaY = event.clientY - mouseY;
+            
+            cameraTheta -= deltaX * 0.01;
+            cameraPhi += deltaY * 0.01;
+            
+            cameraPhi = Math.max(0.1, Math.min(Math.PI - 0.1, cameraPhi));
+            
+            updateCameraPosition();
+            updateASCII();
+            
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+        }
+        
+        function onMouseUp(event) {
+            isMouseDown = false;
+        }
+        
+        function onMouseWheel(event) {
+            event.preventDefault();
+            cameraDistance += event.deltaY * 0.01;
+            cameraDistance = Math.max(1, Math.min(20, cameraDistance));
+            updateCameraPosition();
+            updateASCII();
+        }
+        
+        function onMouseClick(event) {
+            // Create flying characters effect
+            createFlyingChars(event);
+            
+            // Only cycle style if it's a simple click, not a drag
+            if (!isMouseDown) {
+                cycleASCIIStyle();
+            }
+        }
+        
+        function createFlyingChars(event) {
+            const asciiDisplay = document.querySelector('.ascii-display');
+            const asciiOutput = document.getElementById('asciiOutput');
+            const rect = asciiDisplay.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const clickY = event.clientY - rect.top;
+            
+            // Get the ASCII text content
+            const asciiText = asciiOutput.textContent;
+            const lines = asciiText.split('\n');
+            
+            // Calculate character position in the ASCII grid
+            const charWidth = 10; // Approximate character width
+            const lineHeight = 10; // Line height
+            const clickCol = Math.floor(clickX / charWidth);
+            const clickRow = Math.floor(clickY / lineHeight);
+            
+            // Create 15-25 flying characters from nearby positions
+            const numChars = 15 + Math.floor(Math.random() * 10);
+            
+            for (let i = 0; i < numChars; i++) {
+                // Pick characters from around the click area
+                const rowOffset = Math.floor(Math.random() * 6) - 3; // -3 to +3
+                const colOffset = Math.floor(Math.random() * 10) - 5; // -5 to +5
+                const targetRow = Math.max(0, Math.min(lines.length - 1, clickRow + rowOffset));
+                const targetCol = Math.max(0, Math.min(lines[targetRow]?.length - 1 || 0, clickCol + colOffset));
+                
+                const actualChar = lines[targetRow]?.[targetCol] || ' ';
+                
+                // Skip spaces (they're not visible)
+                if (actualChar === ' ') continue;
+                
+                const char = document.createElement('div');
+                char.className = 'flying-char';
+                char.textContent = actualChar;
+                
+                // Position at the character's original location
+                const startX = targetCol * charWidth;
+                const startY = targetRow * lineHeight;
+                char.style.left = startX + 'px';
+                char.style.top = startY + 'px';
+                
+                asciiDisplay.appendChild(char);
+                
+                // Animate the character flying away
+                const angle = (Math.PI * 2 * i) / numChars + (Math.random() - 0.5) * 1.0;
+                const distance = 400 + Math.random() * 300;
+                const duration = 4000 + Math.random() * 2000; // 4-6 seconds
+                
+                const endX = startX + Math.cos(angle) * distance;
+                const endY = startY + Math.sin(angle) * distance;
+                
+                char.animate([
+                    {
+                        transform: 'translate(0, 0) scale(1)',
+                        opacity: 1
+                    },
+                    {
+                        transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.8)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: duration,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                }).onfinish = () => {
+                    char.remove();
+                };
+            }
+        }
+        
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            
+            // Keep renderer background black in both modes - only ASCII colors change
+            if (renderer) {
+                updateASCII();
+            }
+        }
+        
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+            updateCameraPosition();
+            
+            // Create off-screen renderer for ASCII conversion
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(200, 200);
+            renderer.setClearColor(0x000000);
+            
+            setupMouseControls();
+            
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+            scene.add(ambientLight);
+            
+            const bottomLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            bottomLight.position.set(0, -3, 2);
+            scene.add(bottomLight);
+            
+            const bottomSideLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            bottomSideLight.position.set(2, -2, 3);
+            scene.add(bottomSideLight);
+            
+            const topFillLight = new THREE.DirectionalLight(0xffffff, 0.2);
+            topFillLight.position.set(0, 3, 1);
+            scene.add(topFillLight);
+            
+            animate();
+            loadModel();
+        }
+        
+        function loadModel() {
+            const asciiOutput = document.getElementById('asciiOutput');
+            asciiOutput.innerHTML = '<div class="loading">Loading model...</div>';
+            
+            const modelPath = './models/g_head.glb';
+            
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+                modelPath,
+                function(gltf) {
+                    if (model) {
+                        scene.remove(model);
+                    }
+                    
+                    model = gltf.scene;
+                    
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    const maxSize = Math.max(size.x, size.y, size.z);
+                    
+                    model.position.sub(center);
+                 //   model.position.y += 1.5; 
+                 //  model.position.x -= 0.8;
+                    model.scale.setScalar(modelScale / maxSize);
+                    
+                    scene.add(model);
+                    updateASCII();
+                },
+                function(progress) {
+                    console.log('Loading progress:', progress);
+                },
+                function(error) {
+                    console.error('Error loading model:', error);
+                    asciiOutput.innerHTML = '<div class="error">Error loading model. Make sure the file exists at: ' + modelPath + '</div>';
+                }
+            );
+        }
+        
+        function updateScale() {
+            // Function kept for compatibility but no longer used with sliders
+        }
+        
+        function updateASCIIPreset() {
+            // Function kept for compatibility but no longer used with sliders
+        }
+        
+        function toggleAutoRotate() {
+            isAutoRotating = !isAutoRotating;
+            const btn = document.getElementById('rotateBtn');
+            btn.textContent = isAutoRotating ? 'Pause Auto Rotate' : 'Resume Auto Rotate';
+        }
+        
+        function updateASCII() {
+            if (!model) return;
+            
+            const width = 180;
+            const height = 120;
+            
+            const renderWidth = width * renderResolution;
+            const renderHeight = height * renderResolution;
+            
+            renderer.setSize(renderWidth, renderHeight);
+            renderer.render(scene, camera);
+            
+            const gl = renderer.getContext();
+            const pixels = new Uint8Array(renderWidth * renderHeight * 4);
+            gl.readPixels(0, 0, renderWidth, renderHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            
+            const imageData = {
+                data: pixels,
+                width: renderWidth,
+                height: renderHeight
+            };
+            
+            const ascii = convertToASCII(imageData, width, height);
+            document.getElementById('asciiOutput').textContent = ascii;
+        }
+        
+        function convertToASCII(imageData, targetWidth, targetHeight) {
+            const data = imageData.data;
+            const originalWidth = imageData.width;
+            const originalHeight = imageData.height;
+            
+            let ascii = '';
+            
+            for (let y = 0; y < targetHeight; y++) {
+                for (let x = 0; x < targetWidth; x++) {
+                    const srcX = Math.floor((x / targetWidth) * originalWidth);
+                    const srcY = Math.floor(((targetHeight - 1 - y) / targetHeight) * originalHeight);
+                    const index = (srcY * originalWidth + srcX) * 4;
+                    
+                    const r = data[index];
+                    const g = data[index + 1];
+                    const b = data[index + 2];
+                    
+                    const brightness = (r + g + b) / 3;
+                    const charIndex = Math.floor((brightness / 255) * (currentASCIIChars.length - 1));
+                    ascii += currentASCIIChars[charIndex];
+                }
+                ascii += '\n';
+            }
+            
+            return ascii;
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (model && isAutoRotating) {
+                cameraTheta += rotationSpeed;
+                updateCameraPosition();
+                updateASCII();
+            }
+        }
+        
+        init();
+    </script>
+</body>
+</html>
