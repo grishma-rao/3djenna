@@ -83,6 +83,9 @@
             transition: background-color 0.3s ease;
             height: 400px;
             max-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         @media (min-width: 768px) {
@@ -95,6 +98,28 @@
 
         body.light-mode .ascii-display {
             background: #eeeeee;
+        }
+
+        .mobile-gif {
+            max-width: 75%;
+            max-height: 75%;
+            object-fit: contain;
+            display: none;
+            object-position: -1px center;
+        }
+
+        @media (max-width: 767px) {
+            .mobile-gif {
+                display: block;
+            }
+            
+            .ascii-output {
+                display: none;
+            }
+            
+            .click-zoom-text {
+                display: none;
+            }
         }
         
         .click-zoom-text {
@@ -453,6 +478,7 @@
                         Loading g_head.glb model...
                     </div>
                     <div class="click-zoom-text">CLICK AND ZOOM</div>
+                    <img id="mobileGif" class="mobile-gif" src="headspin.gif" alt="3D Head Animation">
                 </div>
                 <div class="right-panel">
                     <div class="name-display">
@@ -698,6 +724,16 @@
         function toggleTheme() {
             document.body.classList.toggle('light-mode');
             
+            // Update mobile gif based on theme
+            const mobileGif = document.getElementById('mobileGif');
+            if (mobileGif) {
+                if (document.body.classList.contains('light-mode')) {
+                    mobileGif.src = 'headspin.gif';
+                } else {
+                    mobileGif.src = 'headspin_dark.gif';
+                }
+            }
+            
             // Keep renderer background black in both modes - only ASCII colors change
             if (renderer) {
                 updateASCII();
@@ -705,34 +741,47 @@
         }
         
         function init() {
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
-            updateCameraPosition();
+            // Set initial mobile gif based on current theme
+            const mobileGif = document.getElementById('mobileGif');
+            if (mobileGif) {
+                if (document.body.classList.contains('light-mode')) {
+                    mobileGif.src = 'headspin.gif';
+                } else {
+                    mobileGif.src = 'headspin_dark.gif';
+                }
+            }
             
-            // Create off-screen renderer for ASCII conversion
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(200, 200);
-            renderer.setClearColor(0x000000);
-            
-            setupMouseControls();
-            
-            const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
-            scene.add(ambientLight);
-            
-            const bottomLight = new THREE.DirectionalLight(0xffffff, 1.5);
-            bottomLight.position.set(0, -3, 2);
-            scene.add(bottomLight);
-            
-            const bottomSideLight = new THREE.DirectionalLight(0xffffff, 1.0);
-            bottomSideLight.position.set(2, -2, 3);
-            scene.add(bottomSideLight);
-            
-            const topFillLight = new THREE.DirectionalLight(0xffffff, 0.2);
-            topFillLight.position.set(0, 3, 1);
-            scene.add(topFillLight);
-            
-            animate();
-            loadModel();
+            // Only initialize 3D scene for desktop
+            if (!isMobile) {
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+                updateCameraPosition();
+                
+                // Create off-screen renderer for ASCII conversion
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(200, 200);
+                renderer.setClearColor(0x000000);
+                
+                setupMouseControls();
+                
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+                scene.add(ambientLight);
+                
+                const bottomLight = new THREE.DirectionalLight(0xffffff, 1.5);
+                bottomLight.position.set(0, -3, 2);
+                scene.add(bottomLight);
+                
+                const bottomSideLight = new THREE.DirectionalLight(0xffffff, 1.0);
+                bottomSideLight.position.set(2, -2, 3);
+                scene.add(bottomSideLight);
+                
+                const topFillLight = new THREE.DirectionalLight(0xffffff, 0.2);
+                topFillLight.position.set(0, 3, 1);
+                scene.add(topFillLight);
+                
+                animate();
+                loadModel();
+            }
         }
         
         function loadModel() {
@@ -760,7 +809,7 @@
                     
                     // Adjust positioning for mobile to center the model better
                     if (isMobile) {
-                        model.position.x -= 2.8; // Move model left on mobile
+                        model.position.x -= 4.8; // Move model left on mobile
                         model.position.y += 0.8; // Move model left on mobile
                     }
                     
