@@ -22,7 +22,7 @@
             font-family: 'Courier New', monospace;
             background: #000;
             color: #DCEAA4;
-            overflow: hidden;
+            overflow-x: hidden;
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
@@ -34,13 +34,15 @@
         .container {
             display: flex;
             width: 100vw;
-            height: 100vh;
+            min-height: 100vh;
             flex-direction: column;
         }
 
         @media (min-width: 768px) {
             .container {
                 flex-direction: row;
+                height: 100vh;
+                overflow: hidden;
             }
         }
         
@@ -79,11 +81,14 @@
             position: relative;
             cursor: pointer;
             transition: background-color 0.3s ease;
-            min-height: 50vh;
+            height: 400px;
+            max-height: 400px;
         }
 
         @media (min-width: 768px) {
             .ascii-display {
+                height: auto;
+                max-height: none;
                 min-height: auto;
             }
         }
@@ -376,8 +381,8 @@
         }
 
         .nav-link:visited {
-    color: #201554;
-}
+            color: #201554;
+        }
 
         body:not(.light-mode) .nav-link {
             color: #DCEAA4;
@@ -452,7 +457,7 @@
                 <div class="right-panel">
                     <div class="name-display">
                         <h1>hi, I'm grishma rao.</h1>
-                        <p>I’m an interaction designer focused on emerging technology and emotional interfaces. With 16 years of experience and almost a decade working with generative and conversational AI, I explore new paradigms of human-computer interaction and telepresence.
+                        <p>I'm an interaction designer focused on emerging technology and emotional interfaces. With 16 years of experience and almost a decade working with generative and conversational AI, I explore new paradigms of human-computer interaction and telepresence.
 
 <br /><br />My approach combines a strategic outlook with expertise in versatile prototyping methods: I love exploring big philosophical questions, distilling them into tangible experiments, and finding memorable ways to communicate them through experiential storytelling. <br /><br />In my current role as Senior Interaction Design Lead at <a href='www.ideo.com'>IDEO</a>, I lead interdisciplinary design teams and mentor designers, shaping visionary futures through hands-on prototyping and human-centered research.</p>
                     </div>
@@ -468,12 +473,20 @@
         let modelScale = 2.4;
         let renderResolution = 4;
         
+        // Check if mobile device
+        const isMobile = window.innerWidth <= 767;
+        
+        // Adjust model scale for mobile
+        if (isMobile) {
+            modelScale = 1.5;
+        }
+        
         // Mouse controls
         let isMouseDown = false;
         let mouseX = 0, mouseY = 0;
         let cameraDistance = 3;
         let cameraTheta = 0;
-        let cameraPhi = Math.PI / 2.5; // Adjusted to look slightly down at the model
+        let cameraPhi = Math.PI / 2.5;
         
         // ASCII character sets
         const ASCII_PRESETS = {
@@ -505,7 +518,6 @@
             const z = cameraDistance * Math.sin(cameraPhi) * Math.sin(cameraTheta);
             
             camera.position.set(x, y, z);
-            //camera.lookAt(-1.2, 1.0, -1.1); // Look at the model's offset position
             camera.lookAt(0, 0, 0); 
         }
         
@@ -517,6 +529,11 @@
             asciiDisplay.addEventListener('mouseup', onMouseUp);
             asciiDisplay.addEventListener('wheel', onMouseWheel);
             asciiDisplay.addEventListener('click', onMouseClick);
+            
+            // Touch controls for mobile
+            asciiDisplay.addEventListener('touchstart', onTouchStart);
+            asciiDisplay.addEventListener('touchmove', onTouchMove);
+            asciiDisplay.addEventListener('touchend', onTouchEnd);
         }
         
         function onMouseDown(event) {
@@ -547,6 +564,40 @@
             isMouseDown = false;
         }
         
+        function onTouchStart(event) {
+            if (event.touches.length === 1) {
+                isMouseDown = true;
+                mouseX = event.touches[0].clientX;
+                mouseY = event.touches[0].clientY;
+            }
+            event.preventDefault();
+        }
+        
+        function onTouchMove(event) {
+            if (!isMouseDown || event.touches.length !== 1) return;
+            
+            const deltaX = event.touches[0].clientX - mouseX;
+            const deltaY = event.touches[0].clientY - mouseY;
+            
+            cameraTheta -= deltaX * 0.01;
+            cameraPhi += deltaY * 0.01;
+            
+            cameraPhi = Math.max(0.1, Math.min(Math.PI - 0.1, cameraPhi));
+            
+            updateCameraPosition();
+            updateASCII();
+            
+            mouseX = event.touches[0].clientX;
+            mouseY = event.touches[0].clientY;
+            
+            event.preventDefault();
+        }
+        
+        function onTouchEnd(event) {
+            isMouseDown = false;
+            event.preventDefault();
+        }
+        
         function onMouseWheel(event) {
             event.preventDefault();
             cameraDistance += event.deltaY * 0.01;
@@ -569,8 +620,17 @@
             const asciiDisplay = document.querySelector('.ascii-display');
             const asciiOutput = document.getElementById('asciiOutput');
             const rect = asciiDisplay.getBoundingClientRect();
-            const clickX = event.clientX - rect.left;
-            const clickY = event.clientY - rect.top;
+            
+            let clickX, clickY;
+            
+            // Handle touch events
+            if (event.touches && event.touches.length > 0) {
+                clickX = event.touches[0].clientX - rect.left;
+                clickY = event.touches[0].clientY - rect.top;
+            } else {
+                clickX = event.clientX - rect.left;
+                clickY = event.clientY - rect.top;
+            }
             
             // Get the ASCII text content
             const asciiText = asciiOutput.textContent;
@@ -697,8 +757,6 @@
                     const maxSize = Math.max(size.x, size.y, size.z);
                     
                     model.position.sub(center);
-                 //   model.position.y += 1.5; 
-                 //  model.position.x -= 0.8;
                     model.scale.setScalar(modelScale / maxSize);
                     
                     scene.add(model);
@@ -790,6 +848,14 @@
                 updateASCII();
             }
         }
+        
+        // Handle window resize to update mobile detection
+        window.addEventListener('resize', function() {
+            const newIsMobile = window.innerWidth <= 767;
+            if (newIsMobile !== isMobile) {
+                location.reload(); // Reload to apply new mobile settings
+            }
+        });
         
         init();
     </script>
