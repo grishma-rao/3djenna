@@ -1,24 +1,24 @@
 {
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/(.*)",
-      "destination": "https://grishmarao.squarespace.com/work/$1",
-      "host": "work.grishmarao.com"
+      "source": "/work/:path*",
+      "destination": "https://grishmarao.squarespace.com/work/:path*",
+      "permanent": false
     },
     {
-      "source": "/(.*)",
-      "destination": "https://grishmarao.squarespace.com/about/$1",
-      "host": "about.grishmarao.com"
+      "source": "/about/:path*", 
+      "destination": "https://grishmarao.squarespace.com/about/:path*",
+      "permanent": false
     },
     {
-      "source": "/(.*)",
-      "destination": "https://grishmarao.squarespace.com/ai/$1",
-      "host": "ai.grishmarao.com"
+      "source": "/ai/:path*",
+      "destination": "https://grishmarao.squarespace.com/ai/:path*", 
+      "permanent": false
     },
     {
-      "source": "/(.*)",
-      "destination": "https://grishmarao.squarespace.com/art/$1",
-      "host": "art.grishmarao.com"
+      "source": "/art/:path*",
+      "destination": "https://grishmarao.squarespace.com/art/:path*",
+      "permanent": false
     }
   ]
 }
