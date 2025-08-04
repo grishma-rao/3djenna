@@ -757,6 +757,13 @@
                     const maxSize = Math.max(size.x, size.y, size.z);
                     
                     model.position.sub(center);
+                    
+                    // Adjust positioning for mobile to center the model better
+                    if (isMobile) {
+                        model.position.x -= 2.8; // Move model left on mobile
+                        model.position.y += 0.8; // Move model left on mobile
+                    }
+                    
                     model.scale.setScalar(modelScale / maxSize);
                     
                     scene.add(model);
