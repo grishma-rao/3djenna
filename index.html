@@ -468,13 +468,6 @@
 </head>
 <body class="light-mode">
     <div class="container">
-        <div class="navigation">
-            <a href="https://www.grishmarao.com" class="nav-link">Home</a>
-            <a href="https://grishmarao.squarespace.com/work" class="nav-link">Work</a>
-            <a href="https://grishmarao.squarespace.com/ai-work" class="nav-link">AI</a>
-            <a href="https://grishmarao.squarespace.com/art" class="nav-link">Art</a>
-            <a href="https://grishmarao.squarespace.com/about" class="nav-link">About</a>
-        </div>
         <div class="theme-toggle">
             <span class="theme-label">DARK</span>
             <div class="theme-switch" onclick="toggleTheme()"></div>
@@ -488,14 +481,6 @@
                     </div>
                     <div class="click-zoom-text">CLICK AND ZOOM</div>
                     <img id="mobileGif" class="mobile-gif" src="headspin.gif" alt="3D Head Animation">
-                </div>
-                <div class="right-panel">
-                    <div class="name-display">
-                        <h1>hi, I'm grishma rao.</h1>
-                        <p>I'm an interaction designer focused on emerging technology and emotional interfaces. With 16 years of experience and almost a decade working with generative and conversational AI, I explore new paradigms of human-computer interaction and telepresence.
-
-<br /><br />My approach combines a strategic outlook with expertise in versatile prototyping methods: I love exploring big philosophical questions, distilling them into tangible experiments, and finding memorable ways to communicate them through experiential storytelling. <br /><br />In my current role as Senior Interaction Design Lead at <a href='https://www.ideo.com'>IDEO</a>, I lead interdisciplinary design teams and mentor designers, shaping visionary futures through hands-on prototyping and human-centered research.</p>
-                    </div>
                 </div>
             </div>
         </div>
@@ -796,8 +781,8 @@
         function loadModel() {
             const asciiOutput = document.getElementById('asciiOutput');
             asciiOutput.innerHTML = '<div class="loading">Loading model...</div>';
-            
-            const modelPath = './models/g_head.glb';
+
+            const modelPath = './models/jenna.glb';
             
             const loader = new THREE.GLTFLoader();
             loader.load(
@@ -815,13 +800,15 @@
                     const maxSize = Math.max(size.x, size.y, size.z);
                     
                     model.position.sub(center);
-                    
+
                     // Adjust positioning for mobile to center the model better
                     if (isMobile) {
                         model.position.x -= 4.8; // Move model left on mobile
-                        model.position.y += 0.8; // Move model left on mobile
+                        model.position.y -= 0.5; // Move model down on mobile
+                    } else {
+                        model.position.y -= 1.0; // Move model down on desktop
                     }
-                    
+
                     model.scale.setScalar(modelScale / maxSize);
                     
                     scene.add(model);
